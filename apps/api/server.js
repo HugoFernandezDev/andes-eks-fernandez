@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const os = require('os');
 
 const PORT = Number(process.env.PORT || 3000);
-// Version updated automatically by GitHub Actions OIDC pipeline (Fase 9)
+// Version deployed automatically via GitHub Actions OIDC pipeline (Fase 9)
 const APP_VERSION = process.env.APP_VERSION || 'v1.1.0';
 const NODE_ENV = process.env.NODE_ENV || 'production';
 
