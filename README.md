@@ -6,7 +6,7 @@ Plataforma de comercio electrónico de 3 capas (**Frontend Nginx**, **API REST N
 - **Curso:** Kubernetes y DevOps — S09 · AP7
 - **Clúster EKS:** `andes-eks-fernandez` (`us-east-2`, Kubernetes `1.35`)
 - **Etiquetas obligatorias:** `Proyecto=AP7`, `Alumno=fernandez-hugo`
-- **Video de sustentación (5–8 min):** `[Agregar enlace de YouTube no listado o Google Drive aquí]`
+- **Video de sustentación (5–8 min):** [Ver video en Google Drive](https://drive.google.com/file/d/1HdvQr1AvJup1NXKy8tWsV1uHwu-ANNIB/view?usp=sharing)
 
 ---
 
