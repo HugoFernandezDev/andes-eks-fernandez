@@ -1,0 +1,13 @@
+# Copia este archivo a terraform.tfvars (ignorado por .gitignore) antes de ejecutar terraform apply
+aws_region                  = "us-east-2"
+availability_zones          = ["us-east-2a", "us-east-2b"]
+cluster_name                = "andes-eks-fernandez"
+cluster_version             = "1.35"
+student_tag                 = "fernandez-hugo"
+node_instance_type          = "c7i-flex.large"
+node_desired_size           = 2
+node_min_size               = 1
+node_max_size               = 3
+github_repository           = "HugoFernandezDev/andes-eks-fernandez"
+create_github_oidc_provider = true
+budget_alert_email          = "tu-correo@vallegrande.edu.pe"

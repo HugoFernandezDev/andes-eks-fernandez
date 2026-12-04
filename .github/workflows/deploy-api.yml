@@ -1,0 +1,79 @@
+name: Deploy Andes Market API to Amazon EKS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/deploy-api.yml"
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "Versión visible a desplegar (ej. v1.1.0)"
+        required: false
+        default: ""
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-2
+  EKS_CLUSTER_NAME: andes-eks-fernandez
+  ECR_REPOSITORY: andes-market/api
+  K8S_NAMESPACE: andes-prod
+
+jobs:
+  build-and-deploy:
+    name: Build, Push ECR & Rollout EKS (OIDC)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC (sin llaves fijas)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Compute image tag & version
+        id: meta
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if [ -n "${{ github.event.inputs.app_version }}" ]; then
+            TAG="${{ github.event.inputs.app_version }}"
+          else
+            TAG="v1.1-${SHORT_SHA}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "image=${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push API image to ECR
+        run: |
+          docker build -t "${{ steps.meta.outputs.image }}" ./apps/api
+          docker push "${{ steps.meta.outputs.image }}"
+
+      - name: Configure kubectl for Amazon EKS
+        run: |
+          aws eks update-kubeconfig --region "${{ env.AWS_REGION }}" --name "${{ env.EKS_CLUSTER_NAME }}"
+
+      - name: Update Deployment version & image (RollingUpdate)
+        run: |
+          kubectl -n "${{ env.K8S_NAMESPACE }}" set env deployment/api \
+            APP_VERSION="${{ steps.meta.outputs.tag }}"
+          kubectl -n "${{ env.K8S_NAMESPACE }}" set image deployment/api \
+            api="${{ steps.meta.outputs.image }}"
+          kubectl -n "${{ env.K8S_NAMESPACE }}" annotate deployment/api \
+            kubernetes.io/change-cause="GitHub Actions deploy ${{ steps.meta.outputs.tag }}" --overwrite
+
+      - name: Wait for zero-downtime rollout completion
+        run: |
+          kubectl -n "${{ env.K8S_NAMESPACE }}" rollout status deployment/api --timeout=180s
+          kubectl -n "${{ env.K8S_NAMESPACE }}" get pods -l app=api -o wide

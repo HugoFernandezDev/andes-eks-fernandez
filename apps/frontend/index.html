@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Andes Market — Catálogo Cyber Wow (Amazon EKS)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #111827 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 1.5rem; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .meta-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .panel h2 { font-size: 1.05rem; margin-bottom: 14px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    button {
+      margin-top: 16px;
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #052e16;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    button:hover { background: var(--accent-hover); color: #fff; }
+    .status { margin-top: 10px; font-size: 0.85rem; min-height: 20px; }
+    .status.ok { color: #6ee7b7; }
+    .status.err { color: #fca5a5; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .refresh-btn { width: auto; margin-top: 0; padding: 7px 14px; font-size: 0.82rem; }
+    .products { display: grid; gap: 10px; }
+    .product-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .product-name { font-weight: 600; font-size: 0.98rem; }
+    .product-cat { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .product-price { text-align: right; }
+    .price { font-size: 1.05rem; font-weight: 700; color: #6ee7b7; }
+    .stock { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Andes Market — Tienda Online</h1>
+        <p>Plataforma 3 capas en Amazon EKS · Namespace <code>andes-prod</code></p>
+      </div>
+      <div class="meta-badges">
+        <span class="badge" id="api-version">API: cargando...</span>
+        <span class="badge" id="api-pod">Pod: —</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>Agregar Producto al Catálogo</h2>
+        <form id="product-form">
+          <label for="name">Nombre del producto</label>
+          <input id="name" name="name" placeholder="Ej. Monitor 27'' 4K" required />
+
+          <label for="category">Categoría</label>
+          <input id="category" name="category" placeholder="Ej. Tecnología" value="Cyber Wow" />
+
+          <label for="price">Precio (S/)</label>
+          <input id="price" name="price" type="number" step="0.01" min="0" placeholder="499.90" required />
+
+          <label for="stock">Stock inicial</label>
+          <input id="stock" name="stock" type="number" step="1" min="0" value="20" required />
+
+          <button type="submit">Guardar en PostgreSQL</button>
+          <div class="status" id="form-status"></div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="toolbar">
+          <h2>Catálogo en Vivo (<span id="product-count">0</span>)</h2>
+          <button type="button" class="refresh-btn" id="refresh-btn">Actualizar</button>
+        </div>
+        <div class="products" id="product-list">
+          <p style="color: var(--muted);">Cargando productos desde /api/products...</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const listEl = document.getElementById('product-list');
+    const countEl = document.getElementById('product-count');
+    const versionEl = document.getElementById('api-version');
+    const podEl = document.getElementById('api-pod');
+    const statusEl = document.getElementById('form-status');
+    const formEl = document.getElementById('product-form');
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function loadProducts() {
+      try {
+        const res = await fetch('/api/products');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        versionEl.textContent = 'API: ' + (data.version || 'v1.0.0');
+        podEl.textContent = 'Pod: ' + (data.pod || '—');
+        countEl.textContent = data.count ?? data.products.length;
+
+        if (!data.products || data.products.length === 0) {
+          listEl.innerHTML = '<p style="color: var(--muted);">No hay productos registrados.</p>';
+          return;
+        }
+
+        listEl.innerHTML = data.products.map((p) => `
+          <div class="product-card">
+            <div>
+              <div class="product-name">${escapeHtml(p.name)}</div>
+              <div class="product-cat">#${p.id} · ${escapeHtml(p.category)}</div>
+            </div>
+            <div class="product-price">
+              <div class="price">S/ ${Number(p.price).toFixed(2)}</div>
+              <div class="stock">Stock: ${p.stock} u.</div>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        listEl.innerHTML = '<p style="color: #fca5a5;">No se pudo conectar con /api/products (' + escapeHtml(err.message) + ')</p>';
+      }
+    }
+
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      statusEl.textContent = 'Guardando...';
+      statusEl.className = 'status';
+      try {
+        const payload = {
+          name: document.getElementById('name').value.trim(),
+          category: document.getElementById('category').value.trim(),
+          price: Number(document.getElementById('price').value),
+          stock: Number(document.getElementById('stock').value),
+        };
+        const res = await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error HTTP ' + res.status);
+        statusEl.textContent = 'Producto #' + data.product.id + ' guardado en PostgreSQL (' + data.pod + ')';
+        statusEl.className = 'status ok';
+        formEl.reset();
+        document.getElementById('category').value = 'Cyber Wow';
+        document.getElementById('stock').value = '20';
+        await loadProducts();
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = 'status err';
+      }
+    });
+
+    document.getElementById('refresh-btn').addEventListener('click', loadProducts);
+    loadProducts();
+  </script>
+</body>
+</html>
